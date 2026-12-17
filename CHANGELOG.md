@@ -14,7 +14,9 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   depth. A block that shares its name with a `Style` or `Layout` no longer
   breaks its composition reference. A block without text, kind or asset is no
   longer an error (stickyflow.js renders it).
-- A repeated name is a warning, not an error, as in stickyflow.js.
+- A repeated name between canvas blocks is a warning, not an error, as in
+  stickyflow.js. A Model, DataSource, Parameters, Symbol or Style may share a
+  name with a block without a warning.
 
 ## [0.9.0] - 2026-12-17
 

@@ -63,6 +63,12 @@ const CONTAINER_KINDS: ReadonlySet<BlockKind> = new Set<BlockKind>(['Project', '
 // they hold stays out of the global name index.
 const TEMPLATE_KINDS: ReadonlySet<BlockKind> = new Set<BlockKind>(['Repeat', 'Template']);
 
+// Kinds whose names stickyflow.js does not check for repeats (a Model, a
+// DataSource or a Parameters block may share its name with a canvas block).
+const REPEAT_NAME_EXEMPT_KINDS: ReadonlySet<BlockKind> = new Set<BlockKind>([
+  'Model', 'Project', 'DataSource', 'Parameters', 'Symbol', 'Style', 'Layout', 'Shader', 'Repeat', 'Template', 'Use',
+]);
+
 // Kinds kept out of the global bare-name index: structural children that are
 // only ever addressed positionally within their parent, never as a standalone
 // `from:`/`to:` target or dot-path root. `Axis`/`Series`/`Rule` (SFL 1.4
@@ -103,16 +109,19 @@ export function resolveDocument(doc: SflDocument): ResolveResult {
     for (const block of blocks) {
       if (inTemplate) templated.add(block);
       else if (!NON_GLOBAL_KINDS.has(block.kind) && !globalByName.has(block.name)) globalByName.set(block.name, block);
-      if (scope.childrenByName.has(block.name)) {
-        // stickyflow.js only warns about a repeated name ("A name must be unique
-        // in a document"), it does not reject the document.
-        errors.push({
-          message: `duplicate name '${block.name}' in the same scope`,
-          ref: block.name,
-          block,
-          range: block.nameRange,
-          severity: 'warning',
-        });
+      const first = scope.childrenByName.get(block.name);
+      if (first) {
+        // stickyflow.js only warns about a repeated name between canvas blocks
+        // ("A name must be unique in a document"), and never rejects it.
+        if (!REPEAT_NAME_EXEMPT_KINDS.has(block.kind) && !REPEAT_NAME_EXEMPT_KINDS.has(first.kind)) {
+          errors.push({
+            message: `duplicate name '${block.name}' in the same scope`,
+            ref: block.name,
+            block,
+            range: block.nameRange,
+            severity: 'warning',
+          });
+        }
       } else {
         scope.childrenByName.set(block.name, block);
       }

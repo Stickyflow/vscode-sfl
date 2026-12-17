@@ -68,8 +68,8 @@ Model checkout {
   (`: Style & Style`), `layout {}` / `style {}` sub-blocks, strings
   (including `"""…"""`), numbers, property keys and comments.
 - **Diagnostics**: parse errors, `from:`/`to:` targets that don't exist,
-  unknown style or layout references, inheritance cycles; a repeated name is a
-  warning, as in stickyflow.js.
+  unknown style or layout references, inheritance cycles; a name repeated
+  between shapes is a warning, as in stickyflow.js.
 - **Completion** for block keywords, property keys, fixed values (`kind`,
   `shape`, `route`, …), style and layout names after `:` or `&`, and the
   names of your own entities inside `from:`/`to:`.

@@ -7,6 +7,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- Format Document no longer deletes comments. When the formatted text would
+  lose a `//` comment, the formatter returns no edits and shows a warning
+  once per document: "SFL: formatting was skipped because it would remove
+  comments." Format-on-save follows the same rule.
 - No more errors on documents that stickyflow.js accepts. Computed values are
   accepted when the document has a `Parameters` block (they are worked out
   against it, as in stickyflow.js). Outside a `Parameters` block, a computed

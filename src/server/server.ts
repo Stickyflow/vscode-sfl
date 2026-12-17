@@ -26,7 +26,7 @@ import { computePrepareRename, computeRename } from './features/rename';
 import { computeSemanticTokens, SEMANTIC_TOKEN_LEGEND } from './features/semanticTokens';
 import { computeDocumentSymbols } from './features/documentSymbols';
 import { computeReferences } from './features/references';
-import { computeFormatting } from './features/formatting';
+import { formatDocument } from './features/formatting';
 
 const connection = createConnection(ProposedFeatures.all);
 const documents = new TextDocuments(TextDocument);
@@ -73,6 +73,7 @@ documents.onDidChangeContent((change) => {
 // them for a uri it stops tracking.
 documents.onDidClose((event) => {
   modelCache.delete(event.document.uri);
+  commentNoticeShown.delete(event.document.uri);
   connection.sendDiagnostics({ uri: event.document.uri, diagnostics: [] });
 });
 
@@ -100,10 +101,20 @@ connection.onDocumentSymbol((params) => computeDocumentSymbols(modelForUri(param
 connection.onReferences((params) =>
   computeReferences(modelForUri(params.textDocument.uri), params.textDocument.uri, params) ?? null);
 
+// Documents already told that formatting was skipped because it would remove
+// comments. Cleared when the document closes, so each document gets the note once.
+const commentNoticeShown = new Set<string>();
+
 connection.onDocumentFormatting((params) => {
   const doc = documents.get(params.textDocument.uri);
   if (!doc) return [];
-  return computeFormatting(modelForUri(params.textDocument.uri), doc);
+  const result = formatDocument(modelForUri(params.textDocument.uri), doc);
+  if (result.droppedComments > 0 && !commentNoticeShown.has(params.textDocument.uri)) {
+    commentNoticeShown.add(params.textDocument.uri);
+    void connection.window.showWarningMessage(
+      'SFL: formatting was skipped because it would remove comments.');
+  }
+  return result.edits;
 });
 
 documents.listen(connection);

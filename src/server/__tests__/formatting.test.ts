@@ -33,4 +33,10 @@ Entity a {
     expect(model.parseErrors.length).toBeGreaterThan(0);
     expect(computeFormatting(model, doc(text))).toEqual([]);
   });
+
+  it('does not format a document with comments, because the formatter would delete them', () => {
+    const text = 'sfl 1.2\n\n// keep this note\nEntity a {\n      text: "A"\n    kind: process\n}\n';
+    const model = buildDocumentModel(text);
+    expect(computeFormatting(model, doc(text))).toEqual([]);
+  });
 });

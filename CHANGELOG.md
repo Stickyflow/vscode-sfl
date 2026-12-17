@@ -5,6 +5,17 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Fixed
+
+- No more errors on documents that stickyflow.js accepts. Computed values are
+  accepted when the document has a `Parameters` block (they are worked out
+  against it, as in stickyflow.js). Outside a `Parameters` block, a computed
+  value is an error only where it is not inside a `Repeat` or `Template`, at any
+  depth. A block that shares its name with a `Style` or `Layout` no longer
+  breaks its composition reference. A block without text, kind or asset is no
+  longer an error (stickyflow.js renders it).
+- A repeated name is a warning, not an error, as in stickyflow.js.
+
 ## [0.9.0] - 2026-12-17
 
 ### Added

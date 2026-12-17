@@ -42,6 +42,8 @@ export const PROPERTY_KEYS = [
   'chamferTop', 'chamferBottom', 'filletTop', 'filletBottom', 'mirror', 'taper', 'shift', 'loft', 'walls',
   'thickness', 'bevel', 'symmetry', 'faces', 'heights', 'picture', 'base', 'detail', 'sketch', 'pick', 'on',
   'glow', 'writable', 'mode',
+  // Shader (stickyflow.js 0.24 to 0.28): the program a Shader draws with
+  'program',
 ];
 
 // The values the library reads for a key. `shape` and the chart and component `type` come from stickyflow.js itself,
@@ -59,6 +61,16 @@ export const VALUE_SUGGESTIONS: Record<string, string[]> = {
   type: [...CHART_TYPES, ...componentTypes()],
   sequence: ['diagonal'],
   mode: ['record', 'table'],
+  // The built-in shader programs of stickyflow.js 0.28.5. The library exports no list of them, so this list is kept here.
+  program: [
+  'button', 'chromaticGlassPlate', 'chromaticHalo', 'cityMap', 'depthGlow', 'eclipseOrb', 'emberMatrix',
+  'emberSlits', 'focusGrid', 'glassDots', 'glassRefraction', 'glowCard', 'grain', 'halftoneHalo', 'halo',
+  'heatGlow', 'horizonGlow', 'iridescentOrb', 'ledMatrix', 'lightBand', 'lightStreaks', 'lumenPortal',
+  'lumenPortalLight', 'orb', 'pixelConstellation', 'plasmaGauge', 'pointSphere', 'prismSlats', 'prismSmear',
+  'pulseLine', 'rain', 'reactivePanel', 'ruler', 'signalSmear', 'silkFolds', 'smearOrb', 'snow',
+  'spectrumBands', 'tickScale', 'typewriterLayers', 'violetGlass', 'violetGlassLight', 'vortex', 'waves',
+  'wind', 'worn',
+  ],
   closed: ['true', 'false'],
   // Isometric cube faces a `Connection` attaches to; stickyflow.js falls back to `front`.
   fromFace: ['"top"', '"bottom"', '"front"', '"back"', '"left"', '"right"'],

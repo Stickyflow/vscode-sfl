@@ -5,6 +5,18 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+
+- stickyflow.js 0.28.5: the built-in shader programs of `Shader` are offered
+  for `program:`, all 46 of them, including the ten added since 0.23.2 (`rain`,
+  `snow`, `wind`, `heatGlow`, `focusGrid`, `spectrumBands`, `signalSmear`,
+  `prismSmear`, `typewriterLayers`, `depthGlow`). The `program` key has hover
+  docs and lists the accepted programs.
+
+### Changed
+
+- Syntax errors come from stickyflow.js 0.28.5 (was 0.23.2).
+
 ## [0.8.0] - 2026-11-28
 
 ### Added

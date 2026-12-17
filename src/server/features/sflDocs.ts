@@ -93,6 +93,7 @@ export const PROPERTY_DOCS: Record<string, PropertyDoc> = {
   mode: { description: 'Whether a `DataSource` holds one `record` or the rows of a `table`.', appliesTo: 'DataSource' },
   writable: { description: 'The fields a document may write: `writable: [offset, gain]`, or `writable: []` for none. Without it every field may be written.', appliesTo: 'DataSource' },
   each: { description: 'A `Repeat` over a table: `each: row in table` makes one cell per row of the DataSource `table`, and `row` names that row.', appliesTo: 'Repeat' },
+  program: { description: 'The shader program a `Shader` draws with, by name, such as `halo`, `heatGlow`, `rain` or `depthGlow` (stickyflow.js 0.28). Its parameters are the other properties of the same Shader.', appliesTo: 'Shader' },
   elevation: { description: 'The height of a `Light` above the horizon, in degrees (stickyflow.js 0.23). `height` is read as before.', appliesTo: 'Light' },
   height: { description: 'The height of a Solid or a Terrain in a Scene, or of a Solid made from a Sketch. A Ground takes its height from its `layout` instead.', appliesTo: 'Solid, Light' },
   chamfer: { description: 'Cuts the edges of a Solid straight, by the distance given. Alone it takes the edges all round the top and the bottom; `chamferEdges`, `chamferTop` and `chamferBottom` name the edges (stickyflow.js 0.23). `cut` is the word before.', appliesTo: 'Solid' },

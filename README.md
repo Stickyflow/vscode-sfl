@@ -79,7 +79,10 @@ Model checkout {
   reference in one edit and refuses name collisions.
 - **Outline** and breadcrumbs showing the block tree.
 - **Format Document** (Shift+Alt+F), skipped when the file has syntax
-  errors so a broken line is never silently dropped.
+  errors so a broken line is never silently dropped. It is also skipped when
+  the formatted text would lose a comment (`//`), because the formatter does
+  not keep comments; the file stays as it is and you get one message per
+  document saying so.
 - **Style templates**: *SFL: Apply Style Template* restyles the whole file
   in one undoable edit. Pick Night Lime, Midnight Violet, Graphite Mono,
   Paper Navy, Charcoal Pastel, Evergreen Ledger, Neon Dispatch, Calm Sage,

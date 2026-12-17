@@ -5,6 +5,13 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Fixed
+
+- Format Document no longer deletes comments. When the formatted text would
+  lose a `//` comment, the formatter returns no edits and shows a warning
+  once per document: "SFL: formatting was skipped because it would remove
+  comments." Format-on-save follows the same rule.
+
 ## [0.9.0] - 2026-12-17
 
 ### Added

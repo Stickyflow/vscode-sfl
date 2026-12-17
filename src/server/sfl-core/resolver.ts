@@ -27,6 +27,8 @@ export interface SflResolveError {
   block?: SflBlock;
   /** A more precise range than block.nameRange, when one is available (a composition ref, an endpoint path). */
   range?: SflRange;
+  /** `error` unless stickyflow.js only warns about the same thing. Defaults to `error`. */
+  severity?: 'error' | 'warning';
 }
 
 export interface ResolveResult {
@@ -61,12 +63,11 @@ const CONTAINER_KINDS: ReadonlySet<BlockKind> = new Set<BlockKind>(['Project', '
 // they hold stays out of the global name index.
 const TEMPLATE_KINDS: ReadonlySet<BlockKind> = new Set<BlockKind>(['Repeat', 'Template']);
 
-// Required-field rules per block kind (§14, Table 8), checked directly on a
-// block's own properties — this is validation, not name resolution. `shape`
-// joins the set for SFL 1.4: an entity that only carries `shape:` (a built-in
-// shape, or the name of a `Symbol`) is a real canvas object, not an anonymous
-// one — matches stickyflow.js, where `Entity a { shape: OpAmp }` is valid.
-const ENTITY_CONTENT_KEYS = ['text', 'kind', 'asset', 'shape'] as const;
+// Kinds whose names stickyflow.js does not check for repeats (a Model, a
+// DataSource or a Parameters block may share its name with a canvas block).
+const REPEAT_NAME_EXEMPT_KINDS: ReadonlySet<BlockKind> = new Set<BlockKind>([
+  'Model', 'Project', 'DataSource', 'Parameters', 'Symbol', 'Style', 'Layout', 'Shader', 'Repeat', 'Template', 'Use',
+]);
 
 // Kinds kept out of the global bare-name index: structural children that are
 // only ever addressed positionally within their parent, never as a standalone
@@ -108,13 +109,19 @@ export function resolveDocument(doc: SflDocument): ResolveResult {
     for (const block of blocks) {
       if (inTemplate) templated.add(block);
       else if (!NON_GLOBAL_KINDS.has(block.kind) && !globalByName.has(block.name)) globalByName.set(block.name, block);
-      if (scope.childrenByName.has(block.name)) {
-        errors.push({
-          message: `duplicate name '${block.name}' in the same scope`,
-          ref: block.name,
-          block,
-          range: block.nameRange,
-        });
+      const first = scope.childrenByName.get(block.name);
+      if (first) {
+        // stickyflow.js only warns about a repeated name between canvas blocks
+        // ("A name must be unique in a document"), and never rejects it.
+        if (!REPEAT_NAME_EXEMPT_KINDS.has(block.kind) && !REPEAT_NAME_EXEMPT_KINDS.has(first.kind)) {
+          errors.push({
+            message: `duplicate name '${block.name}' in the same scope`,
+            ref: block.name,
+            block,
+            range: block.nameRange,
+            severity: 'warning',
+          });
+        }
       } else {
         scope.childrenByName.set(block.name, block);
       }
@@ -135,6 +142,17 @@ export function resolveDocument(doc: SflDocument): ResolveResult {
     }
   };
   build(doc.blocks, root);
+  // Everything under a Repeat or Template at any depth is a template, also
+  // when the Repeat sits inside a block that opens no scope (a Solid, a Cut).
+  const markTemplated = (blocks: SflBlock[], inside: boolean): void => {
+    for (const block of blocks) {
+      if (inside) templated.add(block);
+      markTemplated(
+        block.entries.filter(e => e.type === 'block').map(e => (e as any).block as SflBlock),
+        inside || TEMPLATE_KINDS.has(block.kind));
+    }
+  };
+  markTemplated(doc.blocks, false);
 
   // ── lookups ─────────────────────────────────────────────────────────────
   const lookupFirst = (scope: Scope | undefined, name: string): SflBlock | undefined => {
@@ -231,7 +249,12 @@ export function resolveDocument(doc: SflDocument): ResolveResult {
     let styleRef: string | undefined;
     let layoutRef: string | undefined;
     for (const ref of block.composition) {
-      const target = lookupFirst(scope, ref);
+      let target = lookupFirst(scope, ref);
+      // A block may share its name with a Style or Layout (`Isometric ground : ground`
+      // next to `Style ground`); the composition ref then means that Style or Layout.
+      if (target && target.kind !== 'Style' && target.kind !== 'Layout') {
+        target = styleBlocksByName.get(ref) ?? layoutBlocksByName.get(ref) ?? target;
+      }
       if (!target) {
         errors.push({ message: `unresolved reference '${ref}' on ${block.kind} '${block.name}'`, ref, block, range: refRange(block, ref) });
         continue;
@@ -301,25 +324,6 @@ export function resolveDocument(doc: SflDocument): ResolveResult {
         }
       }
 
-      // Required content (§14, Table 8): an Entity needs a name plus at
-      // least one of text/kind/asset so it isn't an anonymous canvas object.
-      // Keys inherited through the Style chain count too (`Shape s : Face`
-      // where Face sets `shape: circle`), same as stickyflow.js, and so do
-      // keys of a local style {} (`style { shape: rectangle; fill: … }`).
-      // Not checked inside a Repeat or Template, whose parts are often plain
-      // filled boxes (a tree trunk, a window).
-      if (isShapeKind(block.kind) && !templated.has(block)) {
-        const props = block.entries.flatMap(e => (e.type === 'property' ? [e.property] : e.type === 'style' ? e.style.properties : []));
-        const seen = new Set<SflBlock>();
-        for (let style = styleOf(block); style && !seen.has(style); style = styleOf(style)) {
-          seen.add(style);
-          props.push(...style.entries.filter(e => e.type === 'property').map(e => (e as any).property as SflProperty));
-        }
-        if (!ENTITY_CONTENT_KEYS.some(key => props.some(p => p.key === key))) {
-          errors.push({ message: `${block.kind} '${block.name}' needs at least one of text, kind, or asset`, ref: block.name, block, range: block.nameRange });
-        }
-      }
-
       const nested = block.entries.filter(e => e.type === 'block').map(e => (e as any).block as SflBlock);
       walkValidate(nested, block);
     }
@@ -329,8 +333,13 @@ export function resolveDocument(doc: SflDocument): ResolveResult {
   // computed value may stand, what a Repeat or Template may hold, and that a
   // Use names one existing Template.
   const seenTemplates = new Set<string>();
+  // stickyflow.js resolves computed values against the document's Parameters.
+  // Without any Parameters block, a computed value outside a Repeat or Template
+  // is rejected ("only a Repeat can work out a computed value"); with one, the
+  // values are worked out and accepted.
+  const documentHasParameters = containsKind(doc.blocks, 'Parameters');
   function validateRepeatAndTemplate(block: SflBlock, parent: SflBlock | undefined): void {
-    if (!templated.has(block) && !TEMPLATE_KINDS.has(block.kind) && block.kind !== 'Use') {
+    if (!documentHasParameters && !templated.has(block) && !TEMPLATE_KINDS.has(block.kind) && block.kind !== 'Use') {
       const properties = block.entries.flatMap(e =>
         e.type === 'property' ? [e.property] : e.type === 'layout' ? e.layout.properties : e.type === 'style' ? e.style.properties : []);
       for (const property of properties) {
@@ -415,6 +424,11 @@ function collectBlocksByKind(doc: SflDocument, kind: BlockKind): Map<string, Sfl
   const map = new Map<string, SflBlock>();
   walkAll(doc.blocks, (b) => { if (b.kind === kind) map.set(b.name, b); });
   return map;
+}
+
+function containsKind(blocks: SflBlock[], kind: BlockKind): boolean {
+  return blocks.some(b => b.kind === kind
+    || containsKind(b.entries.filter(e => e.type === 'block').map(e => (e as any).block as SflBlock), kind));
 }
 
 function walkAll(blocks: SflBlock[], visit: (block: SflBlock) => void): void {

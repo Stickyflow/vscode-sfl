@@ -33,7 +33,7 @@ export function computeDiagnostics(model: DocumentModel): Diagnostic[] {
         : { start: { line: 0, character: 0 }, end: { line: 0, character: 1 } };
       diagnostics.push({
         range,
-        severity: DiagnosticSeverity.Error,
+        severity: err.severity === 'warning' ? DiagnosticSeverity.Warning : DiagnosticSeverity.Error,
         source: 'sfl',
         message: err.message,
       });

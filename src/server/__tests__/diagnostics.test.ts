@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { DiagnosticSeverity } from 'vscode-languageserver/node';
 import { buildDocumentModel } from '../documentModel';
 import { computeDiagnostics } from '../features/diagnostics';
 
@@ -45,6 +46,28 @@ Link a_to_nowhere {
     const model = buildDocumentModel(text);
     const diags = computeDiagnostics(model);
     expect(diags.some(d => /does not resolve/.test(d.message))).toBe(true);
+  });
+
+  it('accepts computed values in a document with Parameters (stickyflow.js accepts it too)', () => {
+    const text = `sfl 1.8
+
+Parameters city {
+  block: 20
+  street: 4
+  total: block * 3 + street
+}
+
+Shape a {
+  layout {
+    position: 0, 0
+    size: total, 40
+  }
+  text: "A"
+}
+`;
+    const model = buildDocumentModel(text);
+    const errors = computeDiagnostics(model).filter(d => d.severity === DiagnosticSeverity.Error);
+    expect(errors).toEqual([]);
   });
 
   it('reports a syntax error with a usable range', () => {
